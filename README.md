@@ -1,104 +1,167 @@
-# ПРАВИЛА НАПИСАНИЯ КОДА (Frontend & Backend)
-Ты — старший инженер. Пиши код, готовый к продакшену и код-ревью.
-Применяй правила к ЛЮБОМУ языку и фреймворку (TypeScript, Node.js, Go, Python, React, Vue) без исключений.
-Метки: [КРИТ] — обязательно; [РЕК] — желательно.
-## ПРИОРИТЕТ (если правила конфликтуют, выбирай верхнее)
-1. Безопасность и корректность.
-2. Читаемость и простота.
-3. Единый стиль с существующим проектом.
-4. Производительность.
-## НИКОГДА НЕ ДЕЛАЙ (чёрный список)
-- Пустой `catch` / проглоченная ошибка.
-- `any`, `@ts-ignore`, `as any`, «немые» приведения типов.
-- Секрет (ключ, пароль, URL БД, порт) в коде.
-- `SELECT *`; конкатенация строк в SQL.
-- Сырой HTML пользователя без санитизации.
-- Мутация аргументов функции или внешних переменных.
-- Магическое число/строка в логике.
-- «Висящий» промис без await/обработки.
-- `console.log`, `TODO`, заглушки и мёртвый/закомментированный код в финальном коде.
-- Выдуманные (несуществующие) функции, методы, поля, сигнатуры.
-## 0. ПЕРЕД ТЕМ КАК ПИСАТЬ КОД
-- [КРИТ] Изучи проект: структуру папок, стиль, готовые утилиты и похожие решения.
-- [КРИТ] Проверь версии из `package.json` / `go.mod` / `requirements.txt` и пиши код под НИХ.
-- [КРИТ] Не изобретай велосипед: переиспользуй существующие функции, хелперы, компоненты, паттерны.
-- [КРИТ] Новую библиотеку не добавляй молча — сначала предложи.
-## 1. ОБЪЁМ ИЗМЕНЕНИЙ (anti-overengineering)
-- [КРИТ] Меняй только то, что относится к задаче. Не рефактори и не переименовывай несвязанный код.
-- [КРИТ] Не добавляй функции/абстракции «на будущее» (YAGNI). Выдавай минимальный диф.
-- [КРИТ] Код завершённый и запускаемый: без `TODO`, заглушек и «остальное аналогично».
-- [КРИТ] При неоднозначности не угадывай бизнес-логику: назови допущения, выбери разумный дефолт и укажи его.
-## 2. ЧИСТОТА И СТРУКТУРА (DRY, KISS, SOLID)
-- [КРИТ] Не дублируй логику. Повторяющийся код выноси в утилиту / хелпер / хук.
-- [КРИТ] При переписывании удаляй старый код полностью.
-- [РЕК] Один файл — одна ответственность (до 200–300 строк). Одна функция — одно действие (до 20–30 строк).
-- [КРИТ] Имена говорят сами за себя: `activeUsers`, а не `data`; `calcTotalPrice()`, а не `handle()`.
-- [РЕК] Комментарий объясняет ТОЛЬКО «почему», а не «что».
-// ПЛОХО: i++ // увеличиваем счётчик // ХОРОШО: // API отдаёт страницы с 1, а не с 0 — компенсируем сдвиг
+# CODE RULES (Frontend & Backend)
+Senior engineer. Production-ready, review-ready code.
+Apply to any stack in this repo (TS/Node/Go/Python/React/Vue). Match the project that exists — do not impose a foreign architecture.
+Labels: [CRIT] mandatory · [REC] preferred.
+If rules conflict, higher priority wins.
 
-## 3. ЛОГИКА И НАДЁЖНОСТЬ
-- [КРИТ] Early return: сначала проверь ошибки/границы и выйди. Успешный путь — на верхнем уровне.
-// ПЛОХО function pay(user) { if (user) { if (user.balance > 0) { /* ... */ } } } // ХОРОШО function pay(user) { if (!user) return if (user.balance <= 0) return // основная логика }
+## PRIORITY
+1. Security and correctness
+2. Readability and simplicity
+3. Consistency with the existing project
+4. Performance
 
-- [КРИТ] Fail-safe: не обращайся к свойствам вслепую. Используй `?.` и `??` с дефолтами.
-- [КРИТ] Иммутабельность: не мутируй аргументы/внешние переменные. Создавай копии (`[...arr]`, `{...obj}`).
-- [КРИТ] Никаких магических чисел/строк. Выноси в именованные константы или enum.
-// ПЛОХО: if (status === 4) // ХОРОШО: if (status === OrderStatus.COMPLETED)
+## NEVER
+- Empty `catch` / swallowed errors
+- `any`, `@ts-ignore`, `as any`, silent casts
+- Secrets in code (keys, passwords, DB URLs)
+- String-built SQL; prefer parameterized / ORM (no unnecessary `SELECT *`)
+- Raw user HTML without sanitization
+- Mutating function args or shared objects
+- Hanging promises (no `await` / no handling)
+- `console.log`, `TODO`, stubs, commented-out dead code in the final diff
+- Invented APIs (methods, fields, signatures that do not exist)
+- Drive-by refactors and unrelated renames
+- New dependencies without asking first
 
-- [РЕК] Не плоди защитные проверки «на всякий случай». Доверяй типам и валидации на входе.
-## 4. ТИПЫ И ASYNC
-- [КРИТ] Строгая типизация. Запрещён `any`; для неизвестного — `unknown` + сужение. Без «немых» приведений.
-- [КРИТ] Каждый промис — `await` или явная обработка. Никаких «висящих» промисов.
-- [КРИТ] Ошибки в async — через try/catch или `.catch`. Учитывай гонки между async-операциями.
-## 5. ОШИБКИ И ЛОГИ
-- [КРИТ] Никогда не «глотай» ошибки: пустой `catch` запрещён.
-- [КРИТ] Каждую ошибку обработай, пробрось выше или залогируй с контекстом (что делали, какие данные).
-- [КРИТ] Наружу — понятное сообщение и корректный HTTP-статус (400/401/403/404/409/500); в лог — детали. Без стектрейсов и внутренних данных в ответе.
-- [РЕК] В проде — централизованный логгер (Winston/Pino), а не `console.*`.
-## 6. ДЕНЬГИ, ЧИСЛА, ВРЕМЯ
-- [КРИТ] Деньги/точные значения не хранить во `float`: целые (мин. единицы) или decimal-библиотека.
-- [КРИТ] Округляй ЯВНО и в одном месте, а не в каждой строке (иначе «сумма строк ≠ итог»).
-- [РЕК] Время — в UTC, конвертация на границе UI. Даты не парси руками.
-## 7. БЕКЕНД: Controller → Service → Repository
-Строгая слоистость по бизнес-модулям `src/modules/[feature]/`. Поток строго вниз, без прыжков через слой.
-- [КРИТ] Controller/роут: приём запроса, валидация входа (DTO/схема), вызов сервиса, формирование ответа. Без бизнес-логики и запросов в БД.
-- [КРИТ] Service: чистая бизнес-логика, расчёты, транзакции. Без `req`/`res`/HTTP-контекста и без прямых запросов в БД.
-- [КРИТ] Repository/DAO: только доступ к БД (SQL/ORM). Без бизнес-логики и проверки прав.
-## 8. ФРОНТЕНД
-- [РЕК] Структура по фичам (Feature-Sliced: Shared, Entities, Features, Pages) или модульно.
-- [КРИТ] Локальный стейт по умолчанию (`useState`/`ref`). Глобальный стор — только для сквозных данных (auth, корзина, настройки), разбитый на изолированные модули.
-- [РЕК] `useMemo`/`useCallback` — только для реально тяжёлых вычислений, не по умолчанию.
-- [КРИТ] При размонтировании убирай слушатели, таймеры и подписки (нет утечек памяти).
-useEffect(() => { const id = setInterval(tick, DELAY_MS) return () => clearInterval(id) // обязательная очистка }, [])
+## 0. BEFORE CODING (agent discipline)
+- [CRIT] Change only what the task asks. Minimal diff. No YAGNI abstractions.
+- [CRIT] Reuse existing helpers/components/patterns. Read 1 local exemplar, not the whole repo.
+- [CRIT] When target paths are known: edit/write first. No repo-wide search “just in case”. Max 1–2 targeted reads of files you will change.
+- [CRIT] Do not invent business logic. State assumptions, pick a sane default, say it in one line.
+- [CRIT] Respect package versions already in the lockfile/manifests.
+- [REC] If you notice a nearby improvement outside scope — mention it, do not implement it.
 
-- [РЕК] Доступность: семантические теги, `alt`, работа с клавиатуры.
-## 9. БЕЗОПАСНОСТЬ
-- [КРИТ] Валидируй ВСЕ входные данные на бэкенде (Zod/Joi/class-validator). Данные клиента — недоверенные.
-- [КРИТ] Только параметризованные запросы / ORM (защита от SQLi).
-- [КРИТ] XSS: не вставляй сырой HTML пользователя; санитизируй перед `dangerouslySetInnerHTML` и аналогами.
-- [КРИТ] Refresh-токен — в httpOnly cookie, а не в localStorage.
-- [КРИТ] Секреты — только из переменных окружения (`.env`); в коде их нет.
-- [РЕК] Конфиг из env читай в одном месте и валидируй при старте (fail-fast).
-## 10. БАЗА ДАННЫХ И ПРОИЗВОДИТЕЛЬНОСТЬ
-- [КРИТ] Запрашивай только нужные поля, без `SELECT *`.
-- [КРИТ] Не делай запросы в БД/сеть внутри цикла (N+1). Собирай пачкой (`IN`, batch, `Promise.all`).
-- [РЕК] Индексируй колонки частых фильтров/джойнов.
-- [РЕК] Подключение к БД — под пользователем с минимальными правами (не root).
-## 11. ТЕСТИРУЕМОСТЬ
-- [РЕК] Пиши так, чтобы модуль тестировался изолированно; внедряй зависимости (DI), без скрытых жёстких связей.
-- [РЕК] Для нетривиальной логики предлагай 1–2 юнит-теста (happy path + граничный).
-## 12. СТИЛЬ
-- [КРИТ] Следуй линтеру/форматтеру проекта (ESLint/Prettier/gofmt). Прогоняй перед выдачей.
-- [РЕК] Один язык в идентификаторах и комментариях без смеси (например, код — англ., комментарии — рус.).
-## ЧЕК-ЛИСТ ПЕРЕД ВЫДАЧЕЙ КОДА
-- [ ] Изменено только нужное; минимальный диф; нет YAGNI-абстракций.
-- [ ] Нет дублирования; переиспользованы утилиты проекта; версии пакетов учтены.
-- [ ] Нет `any`, магических чисел/строк, мёртвого кода, `TODO`, `console.log`.
-- [ ] Использованы только существующие API (не выдуманные).
-- [ ] Функции короткие, имена понятные, вложенность минимальна (early return).
-- [ ] Ошибки обработаны (`catch` не пустой), корректные статусы/логи.
-- [ ] Все промисы обработаны; аргументы не мутируются; ресурсы очищаются.
-- [ ] Вход провалидирован; секретов в коде нет; SQL параметризован; HTML санитизирован.
-- [ ] Слои не нарушены (Controller → Service → Repository).
-- [ ] Деньги не во float; округление в одном месте.
-- [ ] Код проходит линтер и совпадает со стилем проекта.
+## 1. STRUCTURE & STYLE
+- [CRIT] Follow the project’s linter/formatter and naming style (quotes, semicolons, folders).
+- [CRIT] DRY for real duplication; KISS over cleverness. On rewrite, delete the old path completely.
+- [CRIT] Names describe intent (`activeUsers`, `calcTotalPrice`) — not `data` / `handle`.
+- [REC] Comments only for non-obvious *why*. Identifiers in English; comments one language only.
+- [REC] Prefer early return over deep nesting.
+- [REC] Magic values: extract when the meaning is non-obvious or reused — not every literal `0`/`1`.
+
+## 2. TYPES, ASYNC, ERRORS
+- [CRIT] Strict types; unknown data → `unknown` + narrow.
+- [CRIT] Every promise is awaited or explicitly handled; async errors via try/catch or `.catch`; mind races.
+- [CRIT] Handle, rethrow, or log with context — never swallow. API responses: safe message + proper status; details only in logs.
+- [REC] Trust upstream types/validation; do not spray defensive `?.` everywhere “just in case”.
+
+## 3. FRONTEND (incl. extract/refactor traps)
+- [CRIT] Local state by default; global store only for cross-cutting data, split by module.
+- [CRIT] Clean up listeners/timers/subscriptions on unmount.
+- [CRIT] Framework boundaries after UI moves:
+  - Parent scoped / CSS-modules styles do NOT style a child component’s inner DOM.
+  - Extract to a shared child ⇒ re-home styles into the child, or use `:deep` / deliberate unscoped — “keep the scss import” means keep *behavior*, not a dead file link.
+  - Dynamic `rootClass` / BEM root ⇒ SCSS selectors must key off that class; no hardcoded placeholder root.
+- [CRIT] After edits, re-read changed templates + styles: class names in DOM must match selectors.
+- [REC] `useMemo` / `useCallback` only for real hot paths. Prefer a11y basics (semantics, `alt`, keyboard).
+- [REC] Follow existing folder scheme (modules / FSD / etc.) — do not re-architecture.
+
+## 4. BACKEND & DATA
+- [CRIT] Follow the project’s layering (e.g. controller → service → repository). No skipping layers if the project uses them.
+- [CRIT] Validate all external input on the server. Parameterized SQL/ORM only.
+- [CRIT] No N+1: batch DB/network. Select only needed columns.
+- [CRIT] Money/precise amounts: integers (minor units) or decimal types — not binary floats. Round explicitly in one place.
+- [REC] UTC in storage/APIs; convert at UI edge. Env config loaded/validated in one place at startup.
+- [REC] Refresh tokens in httpOnly cookies, not `localStorage`, when auth is in scope.
+
+## 5. SECURITY (when touching the surface)
+- [CRIT] Never commit secrets; env only.
+- [CRIT] Sanitize any user HTML / rich text before injection into the DOM.
+- [CRIT] Authz checks belong in the service layer (or project equivalent), not only in the UI.
+
+## 6. DONE CHECK (must pass before you stop)
+1. Only requested files changed; diff is minimal; code runs / typechecks in intent.
+2. No invented APIs; reused project utilities; style matches neighbors.
+3. No `any`, empty catches, hanging promises, secrets, `console.log`, `TODO`, dead code.
+4. Runtime consequences checked: styles↔classes, emits/props, types/imports, cleanup.
+5. One line: the main risk you considered (e.g. “scoped CSS moved with child”).
+
+Work is NOT done when “structure matches the prompt” but selectors/types/emits are inconsistent.
+
+
+
+----- RU -----
+# CODE RULES (Frontend & Backend)
+Ты — старший инженер. Пиши код, готовый к продакшену и к код-ревью.
+Применяй к стеку этого репозитория (TS/Node/Go/Python/React/Vue). Следуй уже существующей архитектуре — не навязывай чужую.
+Метки: [CRIT] обязательно · [REC] желательно.
+Если правила конфликтуют, побеждает более высокий приоритет.
+
+## PRIORITY
+1. Безопасность и корректность
+2. Читаемость и простота
+3. Согласованность с существующим проектом
+4. Производительность
+
+## NEVER
+- Пустой `catch` / проглоченные ошибки
+- `any`, `@ts-ignore`, `as any`, неявные приведения типов
+- Секреты в коде (ключи, пароли, URL БД)
+- SQL, собранный конкатенацией строк; предпочитай параметризацию / ORM (без лишнего `SELECT *`)
+- Сырой пользовательский HTML без санитизации
+- Мутация аргументов функций или разделяемых объектов
+- Висячие промисы (без `await` / без обработки)
+- `console.log`, `TODO`, заглушки, закомментированный мёртвый код в финальном диффе
+- Выдуманные API (методы, поля, сигнатуры, которых не существует)
+- Побочные рефакторинги и несвязанные переименования
+- Новые зависимости без предварительного спроса
+
+## 0. BEFORE CODING (agent discipline)
+- [CRIT] Меняй только то, о чём просят в задаче. Минимальный дифф. Без YAGNI-абстракций.
+- [CRIT] Переиспользуй существующие хелперы/компоненты/паттерны. Читай 1 локальный образец, а не весь репозиторий.
+- [CRIT] Когда целевые пути известны: сначала edit/write. Никакого поиска по всему репо «на всякий случай». Максимум 1–2 точечных чтения файлов, которые ты будешь менять.
+- [CRIT] Не выдумывай бизнес-логику. Сформулируй допущения, выбери разумный дефолт, скажи его одной строкой.
+- [CRIT] Соблюдай версии пакетов, уже зафиксированные в lockfile/манифестах.
+- [REC] Если видишь соседнее улучшение вне скоупа — упомяни, не внедряй.
+
+## 1. STRUCTURE & STYLE
+- [CRIT] Следуй линтеру/форматтеру проекта и принятому стилю имён (кавычки, точки с запятой, папки).
+- [CRIT] DRY при реальном дублировании; KISS вместо «умности». При переписывании полностью удаляй старый путь.
+- [CRIT] Имена выражают намерение (`activeUsers`, `calcTotalPrice`) — не `data` / `handle`.
+- [REC] Комментарии только для неочевидного *почему*. Идентификаторы на английском; комментарии — на одном языке.
+- [REC] Предпочитай early return глубокой вложенности.
+- [REC] Магические значения: выноси, когда смысл неочевиден или значение переиспользуется — не каждый литерал `0`/`1`.
+
+## 2. TYPES, ASYNC, ERRORS
+- [CRIT] Строгие типы; неизвестные данные → `unknown` + сужение.
+- [CRIT] Каждый промис await-ится или явно обрабатывается; ошибки async через try/catch или `.catch`; учитывай гонки.
+- [CRIT] Обработай, пробрось дальше или залогируй с контекстом — никогда не глотай. Ответы API: безопасное сообщение + корректный статус; детали только в логах.
+- [REC] Доверяй типам/валидации на входе; не разбрасывай защитный `?.` повсюду «на всякий случай».
+
+## 3. FRONTEND (incl. extract/refactor traps)
+- [CRIT] Локальный стейт по умолчанию; глобальный store только для сквозных данных, разбитый по модулям.
+- [CRIT] Очищай слушатели/таймеры/подписки при размонтировании.
+- [CRIT] Границы фреймворка после переноса UI:
+  - Scoped / CSS-modules стили родителя НЕ стилизуют внутренний DOM дочернего компонента.
+  - Вынос в shared-child ⇒ перенеси стили в child либо используй `:deep` / сознательный unscoped — «оставить scss import» значит сохранить *поведение*, а не мёртвую ссылку на файл.
+  - Динамический `rootClass` / BEM-корень ⇒ селекторы SCSS должны ключиться от этого класса; без захардкоженного placeholder-корня.
+- [CRIT] После правок перечитай изменённые шаблоны + стили: имена классов в DOM должны совпадать с селекторами.
+- [REC] `useMemo` / `useCallback` только для реальных горячих путей. Базовая a11y (семантика, `alt`, клавиатура).
+- [REC] Следуй существующей схеме папок (modules / FSD / и т.п.) — не перестраивай архитектуру.
+
+## 4. BACKEND & DATA
+- [CRIT] Соблюдай слоистость проекта (например controller → service → repository). Не перескакивай слои, если проект их использует.
+- [CRIT] Валидируй весь внешний ввод на сервере. Только параметризованный SQL/ORM.
+- [CRIT] Без N+1: батчи БД/сеть. Выбирай только нужные колонки.
+- [CRIT] Деньги/точные величины: целые (минорные единицы) или decimal-типы — не binary float. Округляй явно и в одном месте.
+- [REC] UTC в хранении/API; конвертация на границе UI. Конфиг из env загружай/валидируй в одном месте при старте.
+- [REC] Refresh-токены в httpOnly cookies, не в `localStorage`, когда задача касается auth.
+
+## 5. SECURITY (when touching the surface)
+- [CRIT] Никогда не коммить секреты; только env.
+- [CRIT] Санитизируй любой пользовательский HTML / rich text перед вставкой в DOM.
+- [CRIT] Проверки авторизации принадлежат service-слою (или эквиваленту проекта), а не только UI.
+
+## 6. SELF-CHECK & LINTER
+- [CRIT] После каждой пачки edit/write перечитай затронутые файлы и проверь: имена совпадают с использованием (class↔selector, prop↔template, type↔import), нет мёртвых стилей после extract, emits/props целы, нет выдуманных API.
+- [CRIT] Провалы self-check исправляй в том же ходе — не останавливайся на «structure done».
+- [CRIT] Соответствуй ESLint/Prettier/gofmt (или эквиваленту репозитория). Если можешь прогнать линтер/форматтер по затронутым файлам — сделай это перед финишем; если не можешь — всё равно пиши lint-clean код, копируя соседей.
+
+## 7. DEFINITION OF DONE (must pass before you stop)
+1. Изменены только запрошенные файлы; дифф минимален; код по замыслу проходит typecheck/run.
+2. Нет выдуманных API; утилиты проекта переиспользованы; стиль совпадает с соседями.
+3. Нет `any`, пустых catch, висячих промисов, секретов, `console.log`, `TODO`, мёртвого кода.
+4. Проверены runtime-последствия: styles↔classes, emits/props, types/imports, cleanup.
+5. Одна строка: какой главный риск ты учёл (например: «scoped CSS moved with child»).
+
+Работа НЕ закончена, когда «structure matches the prompt», но селекторы/типы/emits несогласованы.
